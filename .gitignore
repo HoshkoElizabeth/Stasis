@@ -1,0 +1,7 @@
+# Збірка й особисті налаштування IDE не зберігаємо
+build/
+build-*/
+*.user
+*.user.*
+CMakeLists.txt.user*
+.qtcreator/

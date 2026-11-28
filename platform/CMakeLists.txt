@@ -1,4 +1,3 @@
-# Платформні адаптери. CMake сам вибирає, які файли збирати під поточну ОС.
 set(PLATFORM_COMMON
     common/HostsFile.h
     common/HostsFile.cpp

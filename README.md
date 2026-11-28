@@ -13,6 +13,7 @@ platform/   Адаптери ОС. CMake збирає лише ті, що для
   common/   Спільне: робота з файлом hosts
   windows/  WinAPI: SuspendThread, ipconfig /flushdns
   linux/    POSIX: SIGSTOP/SIGCONT, /etc/hosts, resolvectl
+storage/    База даних SQLite: профілі та історія сесій
 service/    Служба (сервер) з правами адміністратора
 ui/         Інтерфейс (клієнт) на Qt Widgets
 tests/      Автоматичні тести ядра й логіки hosts

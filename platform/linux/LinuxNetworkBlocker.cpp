@@ -10,8 +10,7 @@ QString LinuxNetworkBlocker::hostsPath() const
 
 void LinuxNetworkBlocker::flushDnsCache()
 {
-    // У дистрибутивах із systemd-resolved кеш скидається так.
-    // Якщо resolvectl немає, кешу DNS зазвичай теж немає, і нічого робити не треба.
+    // без systemd-resolved кешу зазвичай немає
     if (!QStandardPaths::findExecutable("resolvectl").isEmpty())
         QProcess::execute("resolvectl", { "flush-caches" });
 }

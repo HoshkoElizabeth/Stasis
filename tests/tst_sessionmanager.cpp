@@ -61,7 +61,6 @@ private slots:
         session.activate(studyProfile());
         session.activate(studyProfile());  // повторна активація = перемикання
 
-        // Заморожено й розморожено однакову кількість разів, лічильник Windows не "зависне"
         QCOMPARE(proc.suspendCalls.value(100), 2);
         QCOMPARE(proc.resumeCalls.value(100), 1);
         QCOMPARE(session.suspendedCount(), 1);

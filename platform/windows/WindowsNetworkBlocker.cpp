@@ -6,7 +6,7 @@
 
 QString WindowsNetworkBlocker::hostsPath() const
 {
-    // Windows не обов'язково встановлена на диск C:, тому беремо системну папку зі змінної середовища
+    // Windows може стояти не на C:
     const QString systemRoot =
         QProcessEnvironment::systemEnvironment().value("SystemRoot", "C:/Windows");
     return QDir::fromNativeSeparators(systemRoot) + "/System32/drivers/etc/hosts";

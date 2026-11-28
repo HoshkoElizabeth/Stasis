@@ -3,8 +3,7 @@
 
 #include "ports/IProcessController.h"
 
-// Windows не має "заморозити процес одним викликом", як SIGSTOP у Linux.
-// Тому перебираємо всі потоки процесу й призупиняємо кожен (SuspendThread).
+// немає аналога SIGSTOP, тому призупиняємо кожен потік
 class WindowsProcessController : public IProcessController
 {
 public:

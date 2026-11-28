@@ -8,7 +8,7 @@
 
 QList<qint64> LinuxProcessController::findProcesses(const QString &name)
 {
-    // Ядро Linux зберігає в /proc/<pid>/comm лише перші 15 символів назви
+    // comm обрізається до 15 символів
     const QString wanted = name.left(15);
 
     QList<qint64> pids;

@@ -13,6 +13,6 @@ enable_testing()
 # Порядок важливий: спершу ядро, потім платформні адаптери, потім програми
 add_subdirectory(core)      # спільна логіка, не залежить від ОС
 add_subdirectory(platform)  # адаптери: Windows або Linux (вибирається при збірці)
-# add_subdirectory(service)   # служба з правами адміністратора (сервер)
+add_subdirectory(service)   # служба з правами адміністратора (сервер)
 # add_subdirectory(ui)        # графічний інтерфейс (клієнт)
 add_subdirectory(tests)     # автоматичні тести

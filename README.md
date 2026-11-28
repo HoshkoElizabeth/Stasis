@@ -1,5 +1,7 @@
 # Stasis
 
+[![Build and test](https://github.com/HoshkoElizabeth/Stasis/actions/workflows/build.yml/badge.svg)](https://github.com/HoshkoElizabeth/Stasis/actions/workflows/build.yml)
+
 Stasis — заморозь усе, що відволікає.
 
 Крос-платформна система профільного керування цифровим середовищем

@@ -1,4 +1,3 @@
-# Інтерфейс (клієнт): звичайні права, лише вікна. З ОС напряму не працює.
 add_executable(stasis
     main.cpp
     MainWindow.h

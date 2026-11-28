@@ -7,8 +7,7 @@
 #include "ports/INetworkBlocker.h"
 #include "ports/IProcessController.h"
 
-// "Заглушки" портів: імітують ОС у пам'яті, нічого реально не блокують.
-// Завдяки цьому ядро можна тестувати без прав адміністратора.
+// заглушки портів для тестів ядра
 
 class FakeNetworkBlocker : public INetworkBlocker
 {

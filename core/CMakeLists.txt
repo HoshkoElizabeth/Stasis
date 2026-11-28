@@ -1,6 +1,6 @@
-# Ядро: жодного системного коду, лише логіка профілів і сесій
 add_library(stasis_core STATIC
     model/Profile.h
+    model/SessionRecord.h
     ports/INetworkBlocker.h
     ports/IProcessController.h
     SessionManager.h

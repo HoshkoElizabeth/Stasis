@@ -21,7 +21,6 @@ bool SessionManager::activate(const Profile &profile)
     for (const QString &name : profile.frozenProcesses) {
         const QList<qint64> pids = m_processes.findProcesses(name);
         for (qint64 pid : pids) {
-            // Не заморожуємо той самий процес двічі
             if (!m_suspended.contains(pid) && m_processes.suspend(pid))
                 m_suspended << pid;
         }

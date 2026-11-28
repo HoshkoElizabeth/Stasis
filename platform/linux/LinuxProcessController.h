@@ -3,7 +3,6 @@
 
 #include "ports/IProcessController.h"
 
-// Linux: процеси шукаємо в /proc, а заморожуємо одним сигналом SIGSTOP.
 class LinuxProcessController : public IProcessController
 {
 public:

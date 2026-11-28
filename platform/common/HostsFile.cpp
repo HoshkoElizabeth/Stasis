@@ -27,7 +27,6 @@ QString applyBlock(const QString &content, const QStringList &domains)
         const QString domain = raw.trimmed().toLower();
         if (domain.isEmpty())
             continue;
-        // Блокуємо і домен, і його www-версію, для IPv4 та IPv6
         QStringList variants{ domain };
         if (!domain.startsWith("www."))
             variants << "www." + domain;

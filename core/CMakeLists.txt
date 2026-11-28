@@ -3,6 +3,8 @@ add_library(stasis_core STATIC
     model/SessionRecord.h
     ports/INetworkBlocker.h
     ports/IProcessController.h
+    protocol/Protocol.h
+    protocol/Protocol.cpp
     SessionManager.h
     SessionManager.cpp
 )

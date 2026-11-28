@@ -9,3 +9,11 @@ add_test(NAME tst_sessionmanager COMMAND tst_sessionmanager)
 add_executable(tst_storage tst_storage.cpp)
 target_link_libraries(tst_storage PRIVATE Qt6::Test stasis_storage)
 add_test(NAME tst_storage COMMAND tst_storage)
+
+add_executable(tst_servicecontroller tst_servicecontroller.cpp FakePorts.h)
+target_link_libraries(tst_servicecontroller PRIVATE Qt6::Test stasis_service_lib)
+add_test(NAME tst_servicecontroller COMMAND tst_servicecontroller)
+
+add_executable(tst_protocol tst_protocol.cpp)
+target_link_libraries(tst_protocol PRIVATE Qt6::Test stasis_core)
+add_test(NAME tst_protocol COMMAND tst_protocol)

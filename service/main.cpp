@@ -4,8 +4,10 @@
 #include "Database.h"
 #include "PlatformFactory.h"
 #include "ProfileRepository.h"
+#include "ServiceController.h"
 #include "SessionManager.h"
 #include "SessionRepository.h"
+#include "protocol/Protocol.h"
 
 int main(int argc, char *argv[])
 {
@@ -35,14 +37,18 @@ int main(int argc, char *argv[])
     ProfileRepository profiles(db.connection());
     SessionRepository sessions(db.connection());
 
-    if (profiles.isEmpty())
-        out << "No profiles yet: the user creates them in the app." << Qt::endl;
-
     const int closed = sessions.closeUnfinished();
     if (closed > 0)
         out << "Closed " << closed << " unfinished session(s) after a crash." << Qt::endl;
 
-    out << "Profiles: " << profiles.all().size()
-        << ", total focus time: " << sessions.totalFocusSecs() / 60 << " min" << Qt::endl;
-    return 0;
+    ServiceController controller(session, profiles, sessions);
+    if (!controller.listen(Protocol::kServerName)) {
+        out << "Cannot start server: " << controller.lastError() << Qt::endl;
+        return 1;
+    }
+    QObject::connect(&app, &QCoreApplication::aboutToQuit, &controller,
+                     &ServiceController::stopSession);
+
+    out << "Profiles: " << profiles.all().size() << ". Waiting for the app..." << Qt::endl;
+    return app.exec();
 }

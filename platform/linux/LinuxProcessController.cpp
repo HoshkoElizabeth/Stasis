@@ -3,9 +3,6 @@
 #include <QDir>
 #include <QFile>
 
-#include <signal.h>
-#include <sys/types.h>
-
 QList<qint64> LinuxProcessController::findProcesses(const QString &name)
 {
     // comm обрізається до 15 символів
@@ -26,14 +23,4 @@ QList<qint64> LinuxProcessController::findProcesses(const QString &name)
             pids << pid;
     }
     return pids;
-}
-
-bool LinuxProcessController::suspend(qint64 pid)
-{
-    return ::kill(static_cast<pid_t>(pid), SIGSTOP) == 0;
-}
-
-bool LinuxProcessController::resume(qint64 pid)
-{
-    return ::kill(static_cast<pid_t>(pid), SIGCONT) == 0;
 }

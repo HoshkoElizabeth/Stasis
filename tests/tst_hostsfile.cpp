@@ -45,6 +45,15 @@ private slots:
         QCOMPARE(HostsFile::removeBlock(crlf), QString("127.0.0.1 localhost\n"));
     }
 
+    void isBlockedDetectsTampering()
+    {
+        const QString blocked = HostsFile::applyBlock(original, { "youtube.com", "tiktok.com" });
+        QVERIFY(HostsFile::isBlocked(blocked, { "youtube.com", "tiktok.com" }));
+        QString edited = blocked;
+        edited.remove("0.0.0.0 tiktok.com # Stasis\n");
+        QVERIFY(!HostsFile::isBlocked(edited, { "youtube.com", "tiktok.com" }));
+    }
+
     void hasBlockDetectsLeftovers()
     {
         QVERIFY(!HostsFile::hasBlock(original));

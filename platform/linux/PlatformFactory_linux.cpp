@@ -2,6 +2,8 @@
 #include "linux/LinuxNetworkBlocker.h"
 #include "linux/LinuxProcessController.h"
 
+#include <unistd.h>
+
 namespace PlatformFactory {
 
 std::unique_ptr<INetworkBlocker> createNetworkBlocker()
@@ -17,6 +19,11 @@ std::unique_ptr<IProcessController> createProcessController()
 const char *platformName()
 {
     return "Linux";
+}
+
+bool isElevated()
+{
+    return ::geteuid() == 0;
 }
 
 } // namespace PlatformFactory

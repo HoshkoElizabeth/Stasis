@@ -15,6 +15,8 @@ QString removeBlock(const QString &content);
 
 bool hasBlock(const QString &content);
 
+bool isBlocked(const QString &content, const QStringList &domains);
+
 } // namespace HostsFile
 
 #endif // HOSTSFILE_H

@@ -43,4 +43,16 @@ bool hasBlock(const QString &content)
     return content.contains(kMarker);
 }
 
+bool isBlocked(const QString &content, const QStringList &domains)
+{
+    QString normalized = content;
+    normalized.replace("\r\n", "\n");
+    for (const QString &raw : domains) {
+        const QString domain = raw.trimmed().toLower();
+        if (!domain.isEmpty() && !normalized.contains("0.0.0.0 " + domain + " " + kMarker + '\n'))
+            return false;
+    }
+    return true;
+}
+
 } // namespace HostsFile

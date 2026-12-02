@@ -27,6 +27,12 @@ bool HostsNetworkBlocker::unblockAll()
     return true;
 }
 
+bool HostsNetworkBlocker::isBlocked(const QStringList &domains)
+{
+    QString content;
+    return readHosts(content) && HostsFile::isBlocked(content, domains);
+}
+
 bool HostsNetworkBlocker::readHosts(QString &content)
 {
     QFile file(hostsPath());

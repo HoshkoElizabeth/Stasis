@@ -9,6 +9,7 @@ class HostsNetworkBlocker : public INetworkBlocker
 public:
     bool block(const QStringList &domains) override;
     bool unblockAll() override;
+    bool isBlocked(const QStringList &domains) override;
     QString lastError() const override { return m_lastError; }
 
 protected:

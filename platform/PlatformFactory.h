@@ -14,6 +14,9 @@ std::unique_ptr<IProcessController> createProcessController();
 
 const char *platformName();
 
+// чи має процес права адміністратора (root)
+bool isElevated();
+
 } // namespace PlatformFactory
 
 #endif // PLATFORMFACTORY_H

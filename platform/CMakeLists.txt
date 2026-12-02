@@ -6,6 +6,11 @@ set(PLATFORM_COMMON
     PlatformFactory.h
 )
 
+set(PLATFORM_POSIX
+    posix/PosixProcessController.h
+    posix/PosixProcessController.cpp
+)
+
 if(WIN32)
     set(PLATFORM_SOURCES
         windows/WindowsNetworkBlocker.h
@@ -16,6 +21,7 @@ if(WIN32)
     )
 elseif(UNIX)
     set(PLATFORM_SOURCES
+        ${PLATFORM_POSIX}
         linux/LinuxNetworkBlocker.h
         linux/LinuxNetworkBlocker.cpp
         linux/LinuxProcessController.h

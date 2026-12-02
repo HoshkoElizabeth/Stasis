@@ -14,19 +14,35 @@ class SessionManager
 public:
     SessionManager(INetworkBlocker &network, IProcessController &processes);
 
-    bool activate(const Profile &profile);
-
+    // alreadyFrozen — PID, заморожені до перезапуску служби (строгий режим)
+    bool activate(const Profile &profile, const QDateTime &startedAt = QDateTime::currentDateTime(),
+                  const QList<qint64> &alreadyFrozen = {});
     void deactivate();
+
+    // сторож: заморозити нові процеси й повернути блокування, якщо його прибрали
+    struct EnforceResult
+    {
+        int newlyFrozen = 0;
+        bool hostsRepaired = false;
+        bool changed() const { return newlyFrozen > 0 || hostsRepaired; }
+    };
+    EnforceResult enforce();
+
+    // розморозити процеси сесії, що лишилась після збою
+    void releaseProcesses(const QList<qint64> &pids);
 
     bool isActive() const { return m_active.has_value(); }
     std::optional<Profile> activeProfile() const { return m_active; }
     QDateTime startedAt() const { return m_startedAt; }
 
     int suspendedCount() const { return m_suspended.size(); }
+    QList<qint64> suspendedPids() const { return m_suspended; }
 
     QString lastError() const { return m_lastError; }
 
 private:
+    int freezeProfileProcesses();
+
     INetworkBlocker &m_network;
     IProcessController &m_processes;
 

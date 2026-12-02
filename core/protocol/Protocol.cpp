@@ -36,6 +36,34 @@ Profile profileFromJson(const QJsonObject &json)
     return p;
 }
 
+QJsonObject toJson(const Schedule &s)
+{
+    return {
+        { "id", s.id },
+        { "profileId", s.profileId },
+        { "days", s.days },
+        { "startMinute", s.startMinute },
+        { "durationMinutes", s.durationMinutes },
+        { "strict", s.strict },
+        { "enabled", s.enabled },
+        { "date", s.isOneTime() ? s.date.toString(Qt::ISODate) : QString() },
+    };
+}
+
+Schedule scheduleFromJson(const QJsonObject &json)
+{
+    Schedule s;
+    s.id = json.value("id").toInt(-1);
+    s.profileId = json.value("profileId").toInt(-1);
+    s.days = json.value("days").toInt(0);
+    s.startMinute = json.value("startMinute").toInt(0);
+    s.durationMinutes = json.value("durationMinutes").toInt(60);
+    s.strict = json.value("strict").toBool(false);
+    s.enabled = json.value("enabled").toBool(true);
+    s.date = QDate::fromString(json.value("date").toString(), Qt::ISODate);
+    return s;
+}
+
 QByteArray encode(const QJsonObject &message)
 {
     return QJsonDocument(message).toJson(QJsonDocument::Compact) + '\n';

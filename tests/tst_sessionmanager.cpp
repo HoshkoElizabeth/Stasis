@@ -66,6 +66,38 @@ private slots:
         QCOMPARE(session.suspendedCount(), 1);
     }
 
+    void watchdogFreezesNewProcessesAndRepairsHosts()
+    {
+        FakeNetworkBlocker net;
+        FakeProcessController proc;
+        proc.running["Discord.exe"] = { 100 };
+
+        SessionManager session(net, proc);
+        session.activate(studyProfile());
+        QVERIFY(!session.enforce().changed());
+
+        proc.running["Discord.exe"] << 101;  // Discord запустили знову під час сесії
+        net.blocked.clear();                  // хтось відредагував hosts вручну
+
+        const auto result = session.enforce();
+        QCOMPARE(result.newlyFrozen, 1);
+        QVERIFY(result.hostsRepaired);
+        QVERIFY(proc.frozen.contains(101));
+        QCOMPARE(net.blocked, studyProfile().blockedDomains);
+    }
+
+    void alreadyFrozenAreNotSuspendedTwice()
+    {
+        FakeNetworkBlocker net;
+        FakeProcessController proc;
+        proc.running["Discord.exe"] = { 100 };
+
+        SessionManager session(net, proc);
+        session.activate(studyProfile(), QDateTime::currentDateTime(), { 100 });
+        QCOMPARE(proc.suspendCalls.value(100), 0);
+        QCOMPARE(session.suspendedCount(), 1);
+    }
+
     void networkFailureKeepsSessionInactive()
     {
         FakeNetworkBlocker net;

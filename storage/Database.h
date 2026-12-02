@@ -16,9 +16,11 @@ public:
     QString lastError() const { return m_lastError; }
 
     static QString defaultPath();
+    static constexpr int kSchemaVersion = 2;
 
 private:
     bool createSchema();
+    bool migrate();
 
     QString m_path;
     QString m_connectionName;

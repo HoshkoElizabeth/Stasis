@@ -26,6 +26,7 @@ public:
         blocked.clear();
         return true;
     }
+    bool isBlocked(const QStringList &domains) override { return blocked == domains; }
     QString lastError() const override { return "fake error"; }
 
     QStringList blocked;

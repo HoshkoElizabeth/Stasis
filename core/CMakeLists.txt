@@ -1,10 +1,14 @@
 add_library(stasis_core STATIC
     model/Profile.h
+    model/Schedule.h
+    model/Schedule.cpp
     model/SessionRecord.h
     ports/INetworkBlocker.h
     ports/IProcessController.h
     protocol/Protocol.h
     protocol/Protocol.cpp
+    stats/UsageStats.h
+    stats/UsageStats.cpp
     SessionManager.h
     SessionManager.cpp
 )

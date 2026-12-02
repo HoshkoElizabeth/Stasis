@@ -1,8 +1,10 @@
 #include <QSqlQuery>
+#include <QTemporaryDir>
 #include <QtTest>
 
 #include "Database.h"
 #include "ProfileRepository.h"
+#include "ScheduleRepository.h"
 #include "SessionRepository.h"
 
 class TestStorage : public QObject
@@ -95,22 +97,80 @@ private slots:
         QVERIFY(sessions.finish(id, start.addSecs(25 * 60)));
         QVERIFY(!sessions.finish(id, start.addSecs(30 * 60)));
 
-        QCOMPARE(sessions.totalFocusSecs(), qint64(25 * 60));
+        QCOMPARE(sessions.totalSecs(), qint64(25 * 60));
         const auto list = sessions.recent();
         QCOMPARE(list.size(), 1);
         QCOMPARE(list.first().durationSecs(), qint64(25 * 60));
     }
 
-    void unfinishedSessionsAreClosed()
+    void unfinishedSessionKeepsFrozenPids()
     {
         ProfileRepository profiles(db->connection());
         SessionRepository sessions(db->connection());
         const int profileId = profiles.save(sample());
+        const QDateTime start = QDateTime::currentDateTime();
 
-        sessions.start(profileId);
-        sessions.start(profileId);
-        QCOMPARE(sessions.closeUnfinished(), 2);
-        QCOMPARE(sessions.closeUnfinished(), 0);
+        const int id = sessions.start(profileId, start, start.addSecs(1800), true);
+        sessions.setFrozenPids(id, { 101, 102 });
+
+        const auto open = sessions.unfinished();
+        QCOMPARE(open.size(), 1);
+        QVERIFY(open.first().strict);
+        QVERIFY(open.first().plannedEnd.isValid());
+        QCOMPARE(sessions.frozenPids(id).size(), 2);
+
+        QVERIFY(sessions.finish(id));
+        QVERIFY(sessions.unfinished().isEmpty());
+        QVERIFY(sessions.frozenPids(id).isEmpty());
+    }
+
+    void schedulesAreStored()
+    {
+        ProfileRepository profiles(db->connection());
+        ScheduleRepository schedules(db->connection());
+        Schedule s;
+        s.profileId = profiles.save(sample());
+        s.days = 0b0011111;
+        s.startMinute = 9 * 60;
+        s.durationMinutes = 120;
+        s.strict = true;
+        QVERIFY(schedules.save(s) > 0);
+
+        const auto all = schedules.all();
+        QCOMPARE(all.size(), 1);
+        QCOMPARE(all.first().startMinute, 9 * 60);
+        QVERIFY(all.first().strict);
+
+        QVERIFY(profiles.remove(s.profileId));
+        QVERIFY(schedules.all().isEmpty());  // каскадне видалення
+    }
+
+    void oldDatabaseIsMigrated()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("old.db");
+        {
+            QSqlDatabase old = QSqlDatabase::addDatabase("QSQLITE", "old");
+            old.setDatabaseName(path);
+            QVERIFY(old.open());
+            QSqlQuery q(old);
+            QVERIFY(q.exec("CREATE TABLE profiles (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                           "name TEXT NOT NULL UNIQUE, icon TEXT NOT NULL DEFAULT '')"));
+            QVERIFY(q.exec("CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                           "profile_id INTEGER, started_at TEXT NOT NULL, ended_at TEXT)"));
+            QVERIFY(q.exec("INSERT INTO profiles (name) VALUES ('Old')"));
+            old.close();
+        }
+        QSqlDatabase::removeDatabase("old");
+
+        Database migrated(path, "migrated");
+        QVERIFY2(migrated.open(), qPrintable(migrated.lastError()));
+        QSqlQuery q(migrated.connection());
+        q.exec("PRAGMA user_version");
+        QVERIFY(q.next());
+        QCOMPARE(q.value(0).toInt(), Database::kSchemaVersion);
+        QCOMPARE(ProfileRepository(migrated.connection()).all().size(), 1);
+        QVERIFY(SessionRepository(migrated.connection()).start(1) > 0);
     }
 };
 

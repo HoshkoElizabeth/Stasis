@@ -6,7 +6,8 @@ SessionManager::SessionManager(INetworkBlocker &network, IProcessController &pro
 {
 }
 
-bool SessionManager::activate(const Profile &profile)
+bool SessionManager::activate(const Profile &profile, const QDateTime &startedAt,
+                              const QList<qint64> &alreadyFrozen)
 {
     if (isActive())
         deactivate();
@@ -18,23 +19,16 @@ bool SessionManager::activate(const Profile &profile)
         return false;
     }
 
-    for (const QString &name : profile.frozenProcesses) {
-        const QList<qint64> pids = m_processes.findProcesses(name);
-        for (qint64 pid : pids) {
-            if (!m_suspended.contains(pid) && m_processes.suspend(pid))
-                m_suspended << pid;
-        }
-    }
-
     m_active = profile;
-    m_startedAt = QDateTime::currentDateTime();
+    m_startedAt = startedAt;
+    m_suspended = alreadyFrozen;
+    freezeProfileProcesses();
     return true;
 }
 
 void SessionManager::deactivate()
 {
-    for (qint64 pid : std::as_const(m_suspended))
-        m_processes.resume(pid);
+    releaseProcesses(m_suspended);
     m_suspended.clear();
 
     if (!m_network.unblockAll())
@@ -42,4 +36,38 @@ void SessionManager::deactivate()
 
     m_active.reset();
     m_startedAt = QDateTime();
+}
+
+SessionManager::EnforceResult SessionManager::enforce()
+{
+    EnforceResult result;
+    if (!isActive())
+        return result;
+
+    if (!m_network.isBlocked(m_active->blockedDomains) && m_network.block(m_active->blockedDomains))
+        result.hostsRepaired = true;
+
+    result.newlyFrozen = freezeProfileProcesses();
+    return result;
+}
+
+void SessionManager::releaseProcesses(const QList<qint64> &pids)
+{
+    for (qint64 pid : pids)
+        m_processes.resume(pid);
+}
+
+int SessionManager::freezeProfileProcesses()
+{
+    int count = 0;
+    for (const QString &name : std::as_const(m_active->frozenProcesses)) {
+        const QList<qint64> pids = m_processes.findProcesses(name);
+        for (qint64 pid : pids) {
+            if (!m_suspended.contains(pid) && m_processes.suspend(pid)) {
+                m_suspended << pid;
+                ++count;
+            }
+        }
+    }
+    return count;
 }

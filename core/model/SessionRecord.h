@@ -8,7 +8,9 @@ struct SessionRecord
     int id = -1;
     int profileId = -1;
     QDateTime startedAt;
-    QDateTime endedAt;  // невалідний, поки сесія триває
+    QDateTime endedAt;      // невалідний, поки сесія триває
+    QDateTime plannedEnd;   // невалідний, якщо без обмеження часу
+    bool strict = false;
 
     bool isFinished() const { return endedAt.isValid(); }
     qint64 durationSecs() const { return isFinished() ? startedAt.secsTo(endedAt) : 0; }

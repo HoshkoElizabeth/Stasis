@@ -10,3 +10,4 @@ add_executable(stasis-service
 )
 
 target_link_libraries(stasis-service PRIVATE stasis_service_lib stasis_platform)
+stasis_deploy(stasis-service)

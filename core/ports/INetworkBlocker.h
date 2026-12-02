@@ -11,6 +11,7 @@ public:
 
     virtual bool block(const QStringList &domains) = 0;  // замінює попередній список
     virtual bool unblockAll() = 0;
+    virtual bool isBlocked(const QStringList &domains) = 0;  // для сторожа
     virtual QString lastError() const = 0;
 };
 

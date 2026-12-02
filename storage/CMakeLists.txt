@@ -3,6 +3,8 @@ add_library(stasis_storage STATIC
     Database.cpp
     ProfileRepository.h
     ProfileRepository.cpp
+    ScheduleRepository.h
+    ScheduleRepository.cpp
     SessionRepository.h
     SessionRepository.cpp
 )

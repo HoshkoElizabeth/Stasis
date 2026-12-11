@@ -6,13 +6,13 @@
 #include <QMap>
 #include <QWidget>
 
-// карта активності за рік: стовпчик = тиждень, клітинка = день
+// карта активності: стовпчик = тиждень, клітинка = день
 class ActivityHeatmap : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit ActivityHeatmap(QWidget *parent = nullptr);
+    explicit ActivityHeatmap(int weeks = 53, QWidget *parent = nullptr);
 
     void setData(const QMap<QDate, qint64> &secsByDay, const QDate &today = QDate::currentDate());
     QSize sizeHint() const override;
@@ -26,6 +26,7 @@ private:
     QRect cellRect(int week, int weekday) const;
     QDate firstDay() const;
 
+    int m_weeks;
     QMap<QDate, qint64> m_secs;
     QDate m_today;
     QColor m_levels[5];

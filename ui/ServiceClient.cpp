@@ -25,7 +25,7 @@ ServiceClient::ServiceClient(const QString &serverName, QObject *parent)
         m_pending.clear();
         for (const Callback &cb : pending)
             if (cb)
-                cb(false, {}, tr("Службу зупинено"));
+                cb(false, {}, tr("The service stopped"));
         m_buffer.clear();
         emit connectedChanged(false);
         m_reconnectTimer.start();
@@ -48,7 +48,7 @@ void ServiceClient::send(const QString &cmd, const QJsonObject &params, Callback
 {
     if (!isConnected()) {
         if (callback)
-            callback(false, {}, tr("Служба не запущена"));
+            callback(false, {}, tr("The service is not running"));
         return;
     }
     const int id = m_nextId++;

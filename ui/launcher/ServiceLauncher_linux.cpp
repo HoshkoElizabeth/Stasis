@@ -11,7 +11,7 @@ bool launch(QString *error)
     if (QProcess::startDetached("pkexec", { servicePath() }))
         return true;
     if (error)
-        *error = QObject::tr("Не вдалося виконати pkexec. Запустіть службу через sudo.");
+        *error = QObject::tr("Could not run pkexec. Start the service with sudo");
     return false;
 }
 

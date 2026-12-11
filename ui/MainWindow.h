@@ -1,14 +1,16 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include <QList>
 #include <QMainWindow>
+#include <QTimer>
 
-class QLabel;
-class QPushButton;
-class ActivityHeatmap;
+class AppState;
+class Desk;
 class ServiceClient;
+class Spread;
+class Toast;
 
-// тимчасове вікно для перевірки зв'язку зі службою; дизайн буде пізніше
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -16,15 +18,22 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
 
+protected:
+    void showEvent(QShowEvent *event) override;
+
 private:
     void startService();
-    void loadStats();
+    void showPage(int index);
+    void onConnectionChanged(bool connected);
+    void updateHeadNotes();
 
     ServiceClient *m_client;
-    QLabel *m_status;
-    QPushButton *m_start;
-    QLabel *m_summary;
-    ActivityHeatmap *m_heatmap;
+    AppState *m_state;
+    Desk *m_desk;
+    QList<Spread *> m_spreads;
+    Toast *m_toast;
+    int m_page = 0;
+    QTimer m_tick;
 };
 
 #endif // MAINWINDOW_H

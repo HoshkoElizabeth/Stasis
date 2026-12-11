@@ -29,8 +29,8 @@ bool launch(QString *error)
 
     if (error)
         *error = GetLastError() == ERROR_CANCELLED
-                     ? QObject::tr("Запуск скасовано у вікні контролю облікових записів.")
-                     : QObject::tr("Не вдалося запустити службу (код %1).").arg(GetLastError());
+                     ? QObject::tr("Start was cancelled in the User Account Control prompt")
+                     : QObject::tr("Could not start the service (code %1)").arg(GetLastError());
     return false;
 }
 

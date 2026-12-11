@@ -1,0 +1,12 @@
+<RCC>
+    <qresource prefix="/">
+        <file>fonts/WixMadeforDisplay-Regular.ttf</file>
+        <file>fonts/WixMadeforDisplay-SemiBold.ttf</file>
+        <file>fonts/WixMadeforDisplay-Bold.ttf</file>
+        <file>fonts/WixMadeforText-Regular.ttf</file>
+        <file>fonts/WixMadeforText-Medium.ttf</file>
+        <file>fonts/WixMadeforText-SemiBold.ttf</file>
+        <file>fonts/FiraMono-Regular.ttf</file>
+        <file>fonts/FiraMono-Medium.ttf</file>
+    </qresource>
+</RCC>

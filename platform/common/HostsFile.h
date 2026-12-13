@@ -9,6 +9,9 @@ namespace HostsFile {
 
 inline const QString kMarker = QStringLiteral("# Stasis");
 
+// усі адреси, які блокуються для домену: сам домен, www., m. і відомі синоніми
+QStringList hostsFor(const QString &domain);
+
 QString applyBlock(const QString &content, const QStringList &domains);
 
 QString removeBlock(const QString &content);

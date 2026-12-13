@@ -54,6 +54,30 @@ private slots:
         QVERIFY(!HostsFile::isBlocked(edited, { "youtube.com", "tiktok.com" }));
     }
 
+    void youtubeAliasesAreBlocked()
+    {
+        const QStringList hosts = HostsFile::hostsFor("youtube.com");
+        for (const char *h : { "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "music.youtube.com" })
+            QVERIFY2(hosts.contains(h), h);
+    }
+
+    void wwwInputIsNormalized()
+    {
+        const QStringList hosts = HostsFile::hostsFor("www.reddit.com");
+        QVERIFY(hosts.contains("reddit.com"));
+        QVERIFY(hosts.contains("m.reddit.com"));
+        QVERIFY(hosts.contains("old.reddit.com"));
+        QCOMPARE(hosts.count("www.reddit.com"), 1);
+    }
+
+    void overlappingDomainsAreWrittenOnce()
+    {
+        const QString result = HostsFile::applyBlock(original, { "twitter.com", "x.com" });
+        QCOMPARE(result.count("0.0.0.0 x.com # Stasis\n"), 1);
+        QCOMPARE(result.count("0.0.0.0 twitter.com # Stasis\n"), 1);
+        QCOMPARE(HostsFile::removeBlock(result), original);
+    }
+
     void hasBlockDetectsLeftovers()
     {
         QVERIFY(!HostsFile::hasBlock(original));

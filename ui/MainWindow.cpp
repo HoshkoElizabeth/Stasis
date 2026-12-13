@@ -1,6 +1,8 @@
 #include "MainWindow.h"
 
 #include <QGraphicsOpacityEffect>
+#include <QGuiApplication>
+#include <QScreen>
 #include <QPropertyAnimation>
 #include <QShortcut>
 #include <QStackedWidget>
@@ -39,8 +41,14 @@ MainWindow::MainWindow(QWidget *parent)
     , m_state(new AppState(m_client, this))
 {
     setWindowTitle("Stasis");
-    setMinimumSize(1240, 800);
-    resize(1340, 880);
+    // на ноутбуках із масштабуванням 125–150% екран буває нижчим за 800 точок:
+    // вікно не повинно ховати низ під панеллю задач
+    const QRect avail = QGuiApplication::primaryScreen()->availableGeometry();
+    const int frame = 48;  // заголовок і рамка вікна
+    setMinimumSize(qMin(1100, avail.width()), qMin(660, avail.height() - frame));
+    resize(qMin(1340, avail.width() - 40), qMin(880, avail.height() - frame));
+    move(avail.left() + (avail.width() - width()) / 2,
+         avail.top() + qMax(0, (avail.height() - height() - frame) / 2));
 
     m_desk = new Desk(this);
     setCentralWidget(m_desk);

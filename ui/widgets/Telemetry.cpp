@@ -150,10 +150,12 @@ void SessionTelemetry::paintEvent(QPaintEvent *)
     const QString endText = timed ? m_end.toString("HH:mm") : QString::fromUtf8("∞");
     p.drawText(QPointF(x1 + 2 - QFontMetricsF(p.font()).horizontalAdvance(endText), y + 26), endText);
     // «зараз» підписуємо, лише коли він не налазить на час початку чи кінця
+    // і не повторює його ж (перші хвилини сесії)
     const QString nowText = now.toString("HH:mm");
     const qreal nowW = QFontMetricsF(p.font()).horizontalAdvance(nowText);
     const qreal nowX = xn - nowW / 2;
-    if (nowX > x0 + nowW + 12 && nowX + nowW < x1 - nowW - 12) {
+    const bool sameAsEdge = (m_start.isValid() && nowText == m_start.toString("HH:mm")) || nowText == endText;
+    if (!sameAsEdge && nowX > x0 + nowW + 12 && nowX + nowW < x1 - nowW - 12) {
         p.setPen(Color::accentBright);
         p.drawText(QPointF(nowX, y + 26), nowText);
     }

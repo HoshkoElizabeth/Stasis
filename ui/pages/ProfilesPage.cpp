@@ -156,7 +156,14 @@ void ProfilesPage::buildEditor()
     buttons->addWidget(m_save);
     f->addLayout(buttons);
 
-    right()->addWidget(m_form, 1);
+    // на низьких екранах форма прокручується, а не стискається одна в одну
+    auto *formScroll = new QScrollArea(this);
+    formScroll->setWidgetResizable(true);
+    formScroll->setFrameShape(QFrame::NoFrame);
+    formScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_form->setMinimumHeight(m_form->sizeHint().height());
+    formScroll->setWidget(m_form);
+    right()->addWidget(formScroll, 1);
 
     connect(m_name, &QLineEdit::textEdited, this, [this](const QString &text) {
         if (m_currentId < 0)

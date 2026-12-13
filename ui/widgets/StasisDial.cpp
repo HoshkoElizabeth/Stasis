@@ -310,15 +310,26 @@ void StasisDial::paintEvent(QPaintEvent *)
         p.restore();
 
         // підпис назовні від орбіти: назва, під нею «коли»
-        const bool rightSide = sat.x() >= c.x();
         const QPointF dir = (sat - c) / orbit;
-        const QPointF anchor = sat + dir * 20 * k + QPointF(dir.x() > 0 ? 4 * k : -4 * k, 0);
+        // біля верху й низу орбіти підпис ставимо збоку від супутника,
+        // інакше назва вилазить за край віджета
+        const bool nearPole = qAbs(dir.y()) > 0.6;
+        const bool rightSide = nearPole ? true : sat.x() >= c.x();
         const QFont nf = sans(qRound(13 * k), QFont::Medium);
         const QFont wf = sans(qRound(11 * k));
         const qreal w = qMax(QFontMetricsF(nf).horizontalAdvance(m_nextName),
                              QFontMetricsF(wf).horizontalAdvance(m_nextWhen));
-        const qreal x = rightSide ? anchor.x() : anchor.x() - w;
-        const qreal y = anchor.y() + (dir.y() > 0.6 ? 6 * k : (dir.y() < -0.6 ? -14 * k : -4 * k));
+        qreal x, y;
+        if (nearPole) {
+            x = sat.x() + 16 * k;
+            y = sat.y() - 7 * k;
+        } else {
+            const QPointF anchor = sat + dir * 20 * k + QPointF(dir.x() > 0 ? 4 * k : -4 * k, 0);
+            x = rightSide ? anchor.x() : anchor.x() - w;
+            y = anchor.y() - 4 * k;
+        }
+        y = qBound(10 * k, y, height() - 26 * k);
+        x = qBound(2.0, x, width() - w - 4);
         p.setFont(nf);
         p.setPen(Color::text);
         p.drawText(QRectF(x, y - 8 * k, w + 2, 16 * k), (rightSide ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter,

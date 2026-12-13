@@ -34,3 +34,7 @@ add_library(stasis_platform STATIC ${PLATFORM_COMMON} ${PLATFORM_SOURCES})
 
 target_include_directories(stasis_platform PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(stasis_platform PUBLIC stasis_core)
+
+if(WIN32)
+    target_link_libraries(stasis_platform PUBLIC iphlpapi)  # закриття з'єднань браузера
+endif()

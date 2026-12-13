@@ -16,6 +16,11 @@ protected:
     virtual QString hostsPath() const = 0;
     virtual void flushDnsCache() = 0;
 
+    // hosts діє лише на нові з'єднання: браузер може тримати старі
+    // або ходити через QUIC (UDP 443), тому платформа допомагає цим двом
+    virtual void dropBrowserConnections() {}
+    virtual void setQuicBlocked(bool blocked) { Q_UNUSED(blocked); }
+
 private:
     bool readHosts(QString &content);
     bool writeHosts(const QString &content);

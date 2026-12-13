@@ -11,11 +11,15 @@ bool HostsNetworkBlocker::block(const QStringList &domains)
     if (!writeHosts(HostsFile::applyBlock(content, domains)))
         return false;
     flushDnsCache();
+    setQuicBlocked(true);
+    dropBrowserConnections();
     return true;
 }
 
 bool HostsNetworkBlocker::unblockAll()
 {
+    setQuicBlocked(false);  // правило могло лишитися після аварійного завершення
+
     QString content;
     if (!readHosts(content))
         return false;

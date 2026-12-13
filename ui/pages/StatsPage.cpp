@@ -141,7 +141,7 @@ protected:
                 p.setFont(mono(10));
                 p.setPen(isBest ? Color::accentBright : Color::muted);
                 const QString text = v >= 60 ? QString("%1h").arg(QString::number(v / 60.0, 'f', 1))
-                                             : QString("%1m").arg(qRound(v));
+                                             : v < 1 ? QString("<1m") : QString("%1m").arg(qRound(v));
                 p.drawText(QRectF(cx - 30, y - r - 20, 60, 14), Qt::AlignCenter, text);
             }
             p.setFont(caps(7));
@@ -244,7 +244,8 @@ void StatsPage::reload()
         m_today->set(today.first, today.second);
         const qint64 weekSecs = stats.value("weekSecs").toInteger();
         const auto week = splitDuration(weekSecs);
-        m_week->set(week.first, week.second, QString("about %1 a day").arg(formatDuration(weekSecs / 7)));
+        m_week->set(week.first, week.second, weekSecs / 7 < 60 ? QString("under a minute a day")
+                                                       : QString("about %1 a day").arg(formatDuration(weekSecs / 7)));
         const auto total = splitDuration(stats.value("totalSecs").toInteger());
         m_total->set(total.first, total.second);
         const int streak = stats.value("currentStreak").toInt();
@@ -269,7 +270,12 @@ void StatsPage::reload()
         }
         m_rhythm->setValues(avg);
         static const char *names[] = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
-        m_verdict->setText(best >= 0 ? QString("Best day: %1, %2 on average.").arg(QString::fromLatin1(names[best]), formatDuration(qint64(avg[best] * 60)))
-                                     : QString("No sessions yet."));
+        if (best < 0)
+            m_verdict->setText("No sessions yet.");
+        else if (avg[best] < 1)  // кілька хвилин даних — «0 min on average» звучить дивно
+            m_verdict->setText("Too early to tell which day works best.");
+        else
+            m_verdict->setText(QString("Best day: %1, %2 on average.")
+                                   .arg(QString::fromLatin1(names[best]), formatDuration(qint64(avg[best] * 60))));
     });
 }

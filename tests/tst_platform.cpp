@@ -4,6 +4,9 @@
 
 #include "PlatformFactory.h"
 #include "common/HostsNetworkBlocker.h"
+#ifdef Q_OS_LINUX
+#include "linux/LinuxProcessController.h"
+#endif
 
 // справжній адаптер ОС, без заглушок; працює без прав адміністратора
 class TestPlatform : public QObject
@@ -74,6 +77,30 @@ private slots:
         ticker.kill();
         ticker.waitForFinished(3000);
     }
+
+#ifdef Q_OS_LINUX
+    void cgroupAppIds()
+    {
+        const QString base = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/";
+        QCOMPARE(LinuxProcessController::appIdFromCgroup(base + "app-gnome-org.gnome.Maps-1234.scope"),
+                 QString("org.gnome.Maps"));
+        QCOMPARE(LinuxProcessController::appIdFromCgroup(base + "app-gnome-libreoffice\\x2dwriter-77.scope"),
+                 QString("libreoffice-writer"));
+        QCOMPARE(LinuxProcessController::appIdFromCgroup(base + "app-com.google.Chrome-4255.scope"),
+                 QString("com.google.Chrome"));
+        QCOMPARE(LinuxProcessController::appIdFromCgroup(base + "dbus-:1.2-org.gnome.TextEditor@0.service"),
+                 QString("org.gnome.TextEditor"));
+        QCOMPARE(LinuxProcessController::appIdFromCgroup(base + "app-flatpak-com.spotify.Client-991.scope"),
+                 QString("com.spotify.Client"));
+        // не програми
+        QVERIFY(LinuxProcessController::appIdFromCgroup(base + "vte-spawn-abc.scope").isEmpty());
+        QVERIFY(LinuxProcessController::appIdFromCgroup("0::/user.slice/user-1000.slice/session-2.scope").isEmpty());
+        QVERIFY(LinuxProcessController::appIdFromCgroup(
+                    "0::/user.slice/user-1000.slice/user@1000.service/session.slice/org.gnome.Shell@wayland.service")
+                    .isEmpty());
+        QVERIFY(LinuxProcessController::appIdFromCgroup("").isEmpty());
+    }
+#endif
 
     void hostsFileRoundTrip()
     {

@@ -29,6 +29,12 @@ public:
 
     static QString baseName(const QString &exe);
 
+    // Linux: що зберігати для запису .desktop, щоб служба знайшла процес.
+    // Назва бінарника, якщо Exec= запускає його напряму чи через shell-обгортку
+    // (google-chrome-stable → chrome); інакше ідентифікатор .desktop, за яким
+    // служба шукає процеси в cgroup (gapplication, gjs, python)
+    static QString processIdForExec(const QString &exec, const QString &desktopId);
+
 private:
     AppCatalog() = default;
     void buildIndex();

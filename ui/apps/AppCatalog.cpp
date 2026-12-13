@@ -95,6 +95,82 @@ QString AppCatalog::baseName(const QString &exe)
     return n;
 }
 
+QString AppCatalog::processIdForExec(const QString &exec, const QString &desktopId)
+{
+    // слова Exec= з урахуванням лапок
+    QStringList args;
+    QString word;
+    bool quoted = false;
+    bool hasWord = false;
+    for (const QChar c : exec) {
+        if (c == '"') {
+            quoted = !quoted;
+            hasWord = true;
+        } else if (c.isSpace() && !quoted) {
+            if (hasWord)
+                args << word;
+            word.clear();
+            hasWord = false;
+        } else {
+            word += c;
+            hasWord = true;
+        }
+    }
+    if (hasWord)
+        args << word;
+
+    // «env VAR=1 program …»
+    while (!args.isEmpty()
+           && (QFileInfo(args.first()).fileName() == "env" || (args.first().contains('=') && !args.first().startsWith('/'))))
+        args.removeFirst();
+    if (args.isEmpty())
+        return {};
+
+    const QString program = args.first();
+    const QString base = QFileInfo(program).fileName();
+    const QString fallback = desktopId.isEmpty() ? base : desktopId;
+
+    // shell-обгортки, які запускають бінарник з іншою назвою
+    static const QHash<QString, QString> wrappers = {
+        { "google-chrome", "chrome" },       { "google-chrome-stable", "chrome" },
+        { "google-chrome-beta", "chrome" },  { "google-chrome-unstable", "chrome" },
+        { "brave-browser", "brave" },        { "brave-browser-stable", "brave" },
+        { "microsoft-edge", "msedge" },      { "microsoft-edge-stable", "msedge" },
+        { "vivaldi", "vivaldi-bin" },        { "vivaldi-stable", "vivaldi-bin" },
+        { "libreoffice", "soffice.bin" },    { "soffice", "soffice.bin" },
+        { "lowriter", "soffice.bin" },       { "localc", "soffice.bin" },
+        { "loimpress", "soffice.bin" },      { "lodraw", "soffice.bin" },
+    };
+    if (const auto it = wrappers.constFind(base); it != wrappers.cend())
+        return it.value();
+
+    // запускачі та інтерпретатори: процес програми зветься інакше
+    static const QSet<QString> launchers = { "gapplication", "flatpak", "gtk-launch", "dbus-send", "sh",
+                                             "bash", "python", "python3", "gjs", "node", "java", "perl" };
+    if (launchers.contains(base))
+        return fallback;
+
+    // скрипт на gjs/python: процес — це інтерпретатор, шукаємо за cgroup
+    const QString path = program.startsWith('/') ? program : QStandardPaths::findExecutable(program);
+    QFile file(path);
+    if (!path.isEmpty() && file.open(QIODevice::ReadOnly)) {
+        const QByteArray head = file.read(256);
+        if (head.startsWith("#!")) {
+            QStringList shebang = QString::fromUtf8(head.mid(2, head.indexOf('\n') - 2)).split(' ', Qt::SkipEmptyParts);
+            if (!shebang.isEmpty() && QFileInfo(shebang.first()).fileName() == "env")
+                shebang.removeFirst();
+            while (!shebang.isEmpty() && shebang.first().startsWith('-'))
+                shebang.removeFirst();
+            static const QSet<QString> shells = { "sh", "bash", "dash", "zsh", "ksh" };
+            // shell-скрипт зазвичай запускає однойменний бінарник (firefox, thunderbird)
+            const QString interpreter = shebang.isEmpty() ? QString() : QFileInfo(shebang.first()).fileName();
+            if (!shells.contains(interpreter))
+                return fallback;
+        }
+    }
+    return base;
+}
+
 QList<AppInfo> AppCatalog::running()
 {
     const QDateTime now = QDateTime::currentDateTime();
@@ -116,10 +192,22 @@ void AppCatalog::buildIndex()
 {
     m_indexed = true;
     QSet<QString> seen;
-    const QStringList roots = QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
+    QStringList roots = QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
+#ifdef Q_OS_WIN
+    // Qt повертає лише особисте меню «Пуск»; більшість програм ставить ярлики
+    // у спільне меню для всіх користувачів, а дехто — лише на робочий стіл
+    const QString programData = QDir::fromNativeSeparators(qEnvironmentVariable("ProgramData", "C:/ProgramData"));
+    const QString publicDir = QDir::fromNativeSeparators(qEnvironmentVariable("PUBLIC", "C:/Users/Public"));
+    roots << programData + "/Microsoft/Windows/Start Menu/Programs";
+    // на робочому столі бувають великі папки — там дивимося лише верхній рівень
+    const QStringList flatRoots = { QStandardPaths::writableLocation(QStandardPaths::DesktopLocation),
+                                    publicDir + "/Desktop" };
+    roots << flatRoots;
+#endif
     for (const QString &root : roots) {
 #ifdef Q_OS_WIN
-        QDirIterator it(root, { "*.lnk" }, QDir::Files, QDirIterator::Subdirectories);
+        QDirIterator it(root, { "*.lnk" }, QDir::Files,
+                        flatRoots.contains(root) ? QDirIterator::NoIteratorFlags : QDirIterator::Subdirectories);
         while (it.hasNext()) {
             const QFileInfo lnk(it.next());
             const QString name = lnk.completeBaseName();
@@ -150,12 +238,23 @@ void AppCatalog::buildIndex()
             desktop.beginGroup("Desktop Entry");
             if (desktop.value("NoDisplay").toString() == "true" || desktop.value("Type").toString() != "Application")
                 continue;
-            const QString exec = desktop.value("Exec").toString().section(' ', 0, 0);
-            if (exec.isEmpty())
-                continue;
+            // ідентифікатор .desktop: шлях відносно теки меню, «/» → «-»
+            QString desktopId = QDir(root).relativeFilePath(it.filePath());
+            desktopId.chop(8);  // «.desktop»
+            desktopId.replace('/', '-');
             AppInfo info;
-            info.exe = QFileInfo(exec).fileName();
+            // QSettings розбиває значення з комами на список
+            const QVariant execValue = desktop.value("Exec");
+            const QString exec = execValue.typeId() == QMetaType::QStringList
+                                     ? execValue.toStringList().join(',')
+                                     : execValue.toString();
+            info.exe = AppCatalog::processIdForExec(exec, desktopId);
+            if (info.exe.isEmpty())
+                continue;
             info.name = desktop.value("Name").toString();
+            // Writer, Calc та Impress — один процес soffice.bin
+            if (info.exe == "soffice.bin")
+                info.name = "LibreOffice";
             const QString icon = desktop.value("Icon").toString();
             info.iconSource = icon.startsWith('/') ? icon : "theme:" + icon;
             if (info.name.isEmpty() || seen.contains(info.exe.toLower()))

@@ -266,7 +266,7 @@ void NowPage::refresh()
         m_sleeping->setApps(profile ? profile->frozenProcesses : QStringList());
         m_sleeping->setVisible(profile && !profile->frozenProcesses.isEmpty());
         const QString source = s.value("source").toString();
-        m_telemetry->setSession(s.value("blockedCount").toInt(), s.value("suspendedCount").toInt(), start, end,
+        m_telemetry->setSession(s.value("blockedCount").toInt(), s.value("pausedApps").toInt(), start, end,
                                 source == "schedule" ? "schedule" : source == "restored" ? "restore" : "you", strict);
         m_strictNote->setVisible(false);  // кнопка «Locked until …» вже все каже
         m_strictNote->setText(QString("Locked. You can end it at %1.")

@@ -2,6 +2,7 @@
 #define SESSIONMANAGER_H
 
 #include <QDateTime>
+#include <QHash>
 #include <QList>
 #include <optional>
 
@@ -36,6 +37,9 @@ public:
     QDateTime startedAt() const { return m_startedAt; }
 
     int suspendedCount() const { return m_suspended.size(); }
+    // скільки записів простору мають хоч один заморожений процес:
+    // Chrome із 16 процесами — це одна програма
+    int pausedAppCount() const;
     QList<qint64> suspendedPids() const { return m_suspended; }
 
     QString lastError() const { return m_lastError; }
@@ -49,6 +53,7 @@ private:
     std::optional<Profile> m_active;
     QDateTime m_startedAt;
     QList<qint64> m_suspended;  // щоб розморозити рівно один раз
+    QHash<qint64, QString> m_owner;  // PID -> запис простору, за яким його знайшли
     QString m_lastError;
 };
 

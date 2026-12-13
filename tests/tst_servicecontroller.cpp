@@ -181,6 +181,7 @@ private slots:
         QVERIFY(proc->frozen.contains(43));
         QCOMPARE(spy.count(), 1);
         QCOMPARE(controller->status().value("suspendedCount").toInt(), 2);
+        QCOMPARE(controller->status().value("pausedApps").toInt(), 1);  // обидва PID — Discord
     }
 
     void scheduleStartsSessionOncePerDay()

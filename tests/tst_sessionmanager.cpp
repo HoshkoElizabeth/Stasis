@@ -98,6 +98,49 @@ private slots:
         QCOMPARE(session.suspendedCount(), 1);
     }
 
+    void pausedAppsCountsProfileEntriesNotProcesses()
+    {
+        FakeNetworkBlocker net;
+        FakeProcessController proc;
+        proc.running["Discord.exe"] = { 100, 101, 102, 103 };
+        proc.running["steam.exe"] = { 200, 201 };
+
+        SessionManager session(net, proc);
+        session.activate(studyProfile());
+        QCOMPARE(session.suspendedCount(), 6);
+        QCOMPARE(session.pausedAppCount(), 2);
+
+        proc.running["Discord.exe"] << 104;  // новий процес тієї самої програми
+        session.enforce();
+        QCOMPARE(session.pausedAppCount(), 2);
+
+        session.deactivate();
+        QCOMPARE(session.pausedAppCount(), 0);
+    }
+
+    void pausedAppsSkipsEntriesWithoutProcesses()
+    {
+        FakeNetworkBlocker net;
+        FakeProcessController proc;
+        proc.running["Discord.exe"] = { 100, 101 };  // steam не запущений
+
+        SessionManager session(net, proc);
+        session.activate(studyProfile());
+        QCOMPARE(session.pausedAppCount(), 1);
+    }
+
+    void pausedAppsIncludesProcessesFrozenBeforeRestart()
+    {
+        FakeNetworkBlocker net;
+        FakeProcessController proc;
+        proc.running["Discord.exe"] = { 100, 101 };
+        proc.running["steam.exe"] = { 200 };
+
+        SessionManager session(net, proc);
+        session.activate(studyProfile(), QDateTime::currentDateTime(), { 100, 101, 200 });
+        QCOMPARE(session.pausedAppCount(), 2);
+    }
+
     void networkFailureKeepsSessionInactive()
     {
         FakeNetworkBlocker net;

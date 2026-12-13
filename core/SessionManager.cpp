@@ -1,5 +1,7 @@
 #include "SessionManager.h"
 
+#include <QSet>
+
 SessionManager::SessionManager(INetworkBlocker &network, IProcessController &processes)
     : m_network(network)
     , m_processes(processes)
@@ -22,6 +24,7 @@ bool SessionManager::activate(const Profile &profile, const QDateTime &startedAt
     m_active = profile;
     m_startedAt = startedAt;
     m_suspended = alreadyFrozen;
+    m_owner.clear();
     freezeProfileProcesses();
     return true;
 }
@@ -30,6 +33,7 @@ void SessionManager::deactivate()
 {
     releaseProcesses(m_suspended);
     m_suspended.clear();
+    m_owner.clear();
 
     if (!m_network.unblockAll())
         m_lastError = m_network.lastError();
@@ -67,7 +71,18 @@ int SessionManager::freezeProfileProcesses()
                 m_suspended << pid;
                 ++count;
             }
+            // заморожені до перезапуску служби теж отримують власника тут
+            if (m_suspended.contains(pid) && !m_owner.contains(pid))
+                m_owner.insert(pid, name);
         }
     }
     return count;
+}
+
+int SessionManager::pausedAppCount() const
+{
+    QSet<QString> apps;
+    for (const QString &name : m_owner)
+        apps.insert(name);
+    return apps.size();
 }

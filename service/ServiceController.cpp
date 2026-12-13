@@ -368,6 +368,7 @@ QJsonObject ServiceController::status() const
         json["source"] = sources[int(m_source)];
         json["blockedCount"] = p.blockedDomains.size();
         json["suspendedCount"] = m_session.suspendedCount();
+        json["pausedApps"] = m_session.pausedAppCount();
     }
     return json;
 }

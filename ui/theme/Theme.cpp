@@ -97,6 +97,11 @@ QLineEdit, QPlainTextEdit, QAbstractSpinBox {
 QLineEdit:hover, QPlainTextEdit:hover, QAbstractSpinBox:hover { border-bottom-color: @textA35; }
 QLineEdit:focus, QPlainTextEdit:focus, QAbstractSpinBox:focus { border-bottom-color: @accent; }
 QPlainTextEdit { padding: 6px 0; }
+/* поле всередині QTimeEdit/QDateEdit не повинно отримувати відступи й лінію вдруге,
+   інакше на Windows текст обрізається повністю */
+QAbstractSpinBox QLineEdit { padding: 0; border: none; background: transparent; }
+QAbstractSpinBox { min-height: 30px; }
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button { width: 0; height: 0; border: none; }
 
 QMenu {
     background: @surfaceHi; color: @text; border: 1px solid @line; padding: 6px 0; border-radius: 8px;

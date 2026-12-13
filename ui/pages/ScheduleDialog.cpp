@@ -9,6 +9,10 @@
 #include <QPushButton>
 #include <QTimeEdit>
 #include <QVBoxLayout>
+#include <QEvent>
+#include <QLineEdit>
+#include <QLocale>
+#include <QTimer>
 
 #include "AppState.h"
 #include "protocol/Protocol.h"
@@ -109,14 +113,25 @@ ScheduleDialog::ScheduleDialog(AppState *state, const Schedule &schedule, QWidge
     m_date = new QDateEdit(m_dateRow);
     m_date->setDisplayFormat("MMMM d, yyyy");
     m_date->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    m_date->setMinimumDate(QDate::currentDate());
+    // старий одноразовий запис не повинен мовчки переїхати на сьогодні
+    QDate minDate = QDate::currentDate();
+    if (schedule.isOneTime() && schedule.date.isValid() && schedule.date < minDate)
+        minDate = schedule.date;
+    m_date->setMinimumDate(minDate);
     m_date->setDate(schedule.isOneTime() ? schedule.date
                     : suggestedDate.isValid() && suggestedDate >= QDate::currentDate() ? suggestedDate
                                                                                        : QDate::currentDate());
     m_date->setFont(display(15));
     m_date->setMinimumWidth(220);
     dateLayout->addWidget(m_date);
-    dateLayout->addWidget(label("use the arrow keys or type", sans(13), Color::muted, m_dateRow));
+    auto *dayHint = label(QString(), sans(13), Color::muted, m_dateRow);
+    auto updateHint = [dayHint](const QDate &d) {
+        const qint64 diff = QDate::currentDate().daysTo(d);
+        dayHint->setText(diff == 0 ? "today" : diff == 1 ? "tomorrow" : QLocale(QLocale::English).dayName(d.dayOfWeek()));
+    };
+    updateHint(m_date->date());
+    connect(m_date, &QDateEdit::dateChanged, dayHint, updateHint);
+    dateLayout->addWidget(dayHint);
     dateLayout->addStretch();
     v->addWidget(m_dateRow);
     v->addSpacing(22);
@@ -142,10 +157,16 @@ ScheduleDialog::ScheduleDialog(AppState *state, const Schedule &schedule, QWidge
     m_duration = new QTimeEdit(this);
     m_duration->setDisplayFormat("H 'h' mm 'min'");
     m_duration->setButtonSymbols(QAbstractSpinBox::NoButtons);
-    m_duration->setMinimumTime(QTime(0, 5));
+    // мінімум не ставимо на саме поле: Qt тоді не дає набрати «0 h 05»,
+    // бо проміжне «0 h 0» менше мінімуму. Перевіряємо при збереженні.
     m_duration->setTime(QTime(0, 0).addSecs(qBound(5, schedule.durationMinutes, 23 * 60 + 59) * 60));
     m_duration->setFont(display(18));
     m_duration->setFixedWidth(190);
+    // Qt 6.12 на Windows з таблицею стилів і без кнопок стискає поле введення
+    // до 1 px — час стає невидимим. Тоді розтягуємо поле на всю ширину самі.
+    for (QAbstractSpinBox *e : { static_cast<QAbstractSpinBox *>(m_date), static_cast<QAbstractSpinBox *>(m_start),
+                                 static_cast<QAbstractSpinBox *>(m_duration) })
+        e->installEventFilter(this);
     durCol->addWidget(m_duration);
     timeRow->addLayout(durCol);
     timeRow->addStretch();
@@ -233,6 +254,11 @@ void ScheduleDialog::save()
     s.strict = m_strict->isChecked();
     s.enabled = m_enabled->isChecked();
 
+    if (s.durationMinutes < 5) {
+        m_error->setText("Make it at least 5 minutes");
+        m_error->show();
+        return;
+    }
     if (s.profileId < 0) {
         m_error->setText("Choose a space");
         m_error->show();
@@ -268,4 +294,20 @@ void ScheduleDialog::remove()
                          m_error->setText(error);
                          m_error->show();
                      });
+}
+
+bool ScheduleDialog::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::Resize || event->type() == QEvent::Show) {
+        auto *box = qobject_cast<QAbstractSpinBox *>(watched);
+        if (box) {
+            // після власного розрахунку Qt перевіряємо, чи поле не схлопнулось
+            QTimer::singleShot(0, box, [box] {
+                auto *edit = box->findChild<QLineEdit *>();
+                if (edit && edit->width() < box->width() / 2)
+                    edit->setGeometry(0, 0, box->width(), box->height());
+            });
+        }
+    }
+    return QDialog::eventFilter(watched, event);
 }
